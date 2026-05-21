@@ -7,88 +7,55 @@
     <link rel="stylesheet" href="/static/styles.css">
   </head>
   <body>
-    <header class="topbar">
-      <div>
-        <h1>Media Player</h1>
-        <p id="libraryMeta">Scanning local library...</p>
-      </div>
-      <div class="topbar-actions">
-        <button id="settingsButton" class="secondary-button" type="button">Settings</button>
-        <button id="scanButton" class="primary-button" type="button">Rescan</button>
-      </div>
-    </header>
-
-    <main class="layout">
-      <section class="player-panel" aria-label="Video player">
-        <video id="videoPlayer" controls playsinline preload="metadata"></video>
-        <div class="now-playing">
-          <div>
-            <h2 id="nowTitle">Nothing playing</h2>
-            <p id="nowMeta">The player is ready.</p>
-          </div>
-          <div id="nowRating" class="rating-control" aria-label="Rating"></div>
+    <div class="sticky-top">
+      <header class="topbar">
+        <div>
+          <h1>Media Player</h1>
+          <p id="libraryMeta">Scanning local library...</p>
         </div>
-      </section>
-
-      <aside class="controls" aria-label="Library controls">
-        <label>
-          Search
-          <input id="searchInput" type="search" placeholder="Title or format">
-        </label>
-
-        <div class="control-row">
-          <label>
-            Format
-            <select id="formatFilter">
-              <option value="all">All</option>
-            </select>
-          </label>
-          <label>
-            Rating
-            <select id="ratingFilter">
-              <option value="0">Any</option>
-              <option value="1">1+ stars</option>
-              <option value="2">2+ stars</option>
-              <option value="3">3+ stars</option>
-              <option value="4">4+ stars</option>
-              <option value="5">5 stars</option>
-            </select>
-          </label>
+        <div class="topbar-actions">
+          <button id="settingsButton" class="secondary-button" type="button">Settings</button>
+          <button id="scanButton" class="primary-button" type="button">Rescan</button>
         </div>
+      </header>
 
-        <div class="control-row">
-          <label>
-            Sort
-            <select id="sortSelect">
-              <option value="title">Title</option>
-              <option value="rating">Rating</option>
-              <option value="mtime">Recently modified</option>
-              <option value="duration">Duration</option>
-              <option value="size">Size</option>
-            </select>
-          </label>
-          <label>
-            Order
-            <select id="orderSelect">
-              <option value="asc">Ascending</option>
-              <option value="desc">Descending</option>
-            </select>
-          </label>
-        </div>
-
-        <label class="checkbox-label">
+      <div class="filter-bar" role="search" aria-label="Filter library">
+        <input id="searchInput" type="search" placeholder="Search…" aria-label="Search">
+        <select id="formatFilter" aria-label="Format">
+          <option value="all">All formats</option>
+        </select>
+        <select id="ratingFilter" aria-label="Rating">
+          <option value="0">Any rating</option>
+          <option value="1">1+ ★</option>
+          <option value="2">2+ ★</option>
+          <option value="3">3+ ★</option>
+          <option value="4">4+ ★</option>
+          <option value="5">5 ★</option>
+        </select>
+        <select id="sortSelect" aria-label="Sort by">
+          <option value="title">Sort: Title</option>
+          <option value="rating">Sort: Rating</option>
+          <option value="mtime">Sort: Date</option>
+          <option value="duration">Sort: Duration</option>
+          <option value="size">Sort: Size</option>
+        </select>
+        <select id="orderSelect" aria-label="Order">
+          <option value="asc">↑ Asc</option>
+          <option value="desc">↓ Desc</option>
+        </select>
+        <label class="filter-checkbox-label">
           <input id="favoriteFilter" type="checkbox">
-          Favorites only
+          Favorites
         </label>
-      </aside>
+      </div>
+    </div>
 
-      <section class="library" aria-label="Movie library">
-        <div id="emptyState" class="empty-state" hidden>
-          <h2>No movies found</h2>
-          <p>The library is empty.</p>
-        </div>
-        <div id="videoGrid" class="video-grid"></div>
-      </section>
+    <main class="library-main" aria-label="Movie library">
+      <div id="emptyState" class="empty-state" hidden>
+        <h2>No movies found</h2>
+        <p>The library is empty.</p>
+      </div>
+      <div id="videoGrid" class="video-grid"></div>
     </main>
 
     <template id="videoCardTemplate">
@@ -98,8 +65,8 @@
             <img class="thumbnail" alt="">
             <div class="thumbnail-fallback">No thumbnail</div>
             <span class="duration"></span>
+            <div class="play-overlay">▶</div>
           </div>
-          <span class="play-badge">Play</span>
         </button>
         <div class="card-body">
           <div class="title-line">
@@ -112,6 +79,23 @@
       </article>
     </template>
 
+    <div id="playerOverlay" class="modal-overlay" hidden>
+      <section class="player-dialog" role="dialog" aria-modal="true" aria-labelledby="nowTitle">
+        <button id="closePlayerButton" class="icon-button close-player-button" type="button" aria-label="Close player">✕</button>
+        <video id="videoPlayer" controls playsinline preload="metadata"></video>
+        <div class="now-playing">
+          <div class="now-info">
+            <h2 id="nowTitle"></h2>
+            <p id="nowMeta"></p>
+          </div>
+          <div class="now-actions">
+            <div id="nowRating" class="rating-control" aria-label="Rating"></div>
+            <button id="nowFavorite" class="favorite-button" type="button" aria-label="Toggle favorite">♡</button>
+          </div>
+        </div>
+      </section>
+    </div>
+
     <div id="settingsOverlay" class="modal-overlay" hidden>
       <section class="settings-dialog" role="dialog" aria-modal="true" aria-labelledby="settingsTitle">
         <div class="dialog-header">
@@ -119,9 +103,8 @@
             <h2 id="settingsTitle">Settings</h2>
             <p id="settingsStatus">Library source</p>
           </div>
-          <button id="closeSettingsButton" class="icon-button" type="button" aria-label="Close settings">X</button>
+          <button id="closeSettingsButton" class="icon-button" type="button" aria-label="Close settings">✕</button>
         </div>
-
         <form id="settingsForm" class="settings-form">
           <label>
             SMB / mounted library location

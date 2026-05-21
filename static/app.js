@@ -19,11 +19,16 @@ const els = {
   orderSelect: document.querySelector("#orderSelect"),
   videoGrid: document.querySelector("#videoGrid"),
   emptyState: document.querySelector("#emptyState"),
+  template: document.querySelector("#videoCardTemplate"),
+  // Player modal
+  playerOverlay: document.querySelector("#playerOverlay"),
+  closePlayerButton: document.querySelector("#closePlayerButton"),
   videoPlayer: document.querySelector("#videoPlayer"),
   nowTitle: document.querySelector("#nowTitle"),
   nowMeta: document.querySelector("#nowMeta"),
   nowRating: document.querySelector("#nowRating"),
-  template: document.querySelector("#videoCardTemplate"),
+  nowFavorite: document.querySelector("#nowFavorite"),
+  // Settings modal
   settingsOverlay: document.querySelector("#settingsOverlay"),
   closeSettingsButton: document.querySelector("#closeSettingsButton"),
   settingsForm: document.querySelector("#settingsForm"),
@@ -125,7 +130,7 @@ async function saveSettings({ rescan = false } = {}) {
 function populateFormats() {
   const current = els.formatFilter.value;
   const formats = [...new Set(state.videos.map((video) => video.ext).filter(Boolean))].sort();
-  els.formatFilter.innerHTML = '<option value="all">All</option>';
+  els.formatFilter.innerHTML = '<option value="all">All formats</option>';
   for (const format of formats) {
     const option = document.createElement("option");
     option.value = format;
@@ -204,7 +209,7 @@ function renderGrid() {
 }
 
 function metadataText(video) {
-  const resolution = video.width && video.height ? `${video.width}x${video.height}` : "Unknown resolution";
+  const resolution = video.width && video.height ? `${video.width}×${video.height}` : "Unknown resolution";
   const mode = video.playback === "native" ? "native" : "transcoded";
   return `${video.ext.toUpperCase()} · ${resolution} · ${video.sizeLabel} · ${mode}`;
 }
@@ -228,7 +233,7 @@ async function updateRating(video, rating, favorite) {
   video.rating = rating;
   video.favorite = favorite ? 1 : 0;
   applyFilters();
-  refreshNowPlayingRating();
+  refreshNowPlayingControls();
 
   try {
     const updated = await api(`/api/videos/${video.id}/rating`, {
@@ -248,6 +253,21 @@ async function updateRating(video, rating, favorite) {
   }
 }
 
+function openPlayer() {
+  els.playerOverlay.hidden = false;
+  document.body.style.overflow = "hidden";
+}
+
+function closePlayer() {
+  els.playerOverlay.hidden = true;
+  document.body.style.overflow = "";
+  els.videoPlayer.pause();
+  els.videoPlayer.src = "";
+  state.activeId = null;
+  state.activeVideo = null;
+  renderGrid();
+}
+
 function playVideo(video) {
   state.activeId = video.id;
   state.activeVideo = video;
@@ -257,17 +277,23 @@ function playVideo(video) {
   els.videoPlayer.play().catch(() => {});
   els.nowTitle.textContent = video.title;
   els.nowMeta.textContent = `${video.durationLabel} · ${metadataText(video)}`;
-  refreshNowPlayingRating();
+  refreshNowPlayingControls();
+  openPlayer();
   renderGrid();
 }
 
-function refreshNowPlayingRating() {
+function refreshNowPlayingControls() {
   const active = state.videos.find((video) => video.id === state.activeId);
   els.nowRating.innerHTML = "";
   if (!active) {
+    els.nowFavorite.textContent = "♡";
+    els.nowFavorite.classList.remove("is-favorite");
     return;
   }
   renderRating(els.nowRating, active, (rating) => updateRating(active, rating, active.favorite));
+  const isFav = Boolean(active.favorite);
+  els.nowFavorite.textContent = isFav ? "♥" : "♡";
+  els.nowFavorite.classList.toggle("is-favorite", isFav);
 }
 
 for (const input of [
@@ -286,20 +312,30 @@ els.scanButton.addEventListener("click", scan);
 els.settingsButton.addEventListener("click", openSettings);
 els.closeSettingsButton.addEventListener("click", closeSettings);
 els.settingsOverlay.addEventListener("click", (event) => {
-  if (event.target === els.settingsOverlay) {
-    closeSettings();
-  }
+  if (event.target === els.settingsOverlay) closeSettings();
 });
 els.settingsForm.addEventListener("submit", (event) => {
   event.preventDefault();
   saveSettings();
 });
 els.scanFromSettingsButton.addEventListener("click", () => saveSettings({ rescan: true }));
+
+els.closePlayerButton.addEventListener("click", closePlayer);
+els.playerOverlay.addEventListener("click", (event) => {
+  if (event.target === els.playerOverlay) closePlayer();
+});
+els.nowFavorite.addEventListener("click", () => {
+  const active = state.videos.find((video) => video.id === state.activeId);
+  if (active) updateRating(active, active.rating, !active.favorite);
+});
+
 document.addEventListener("keydown", (event) => {
-  if (event.key === "Escape" && !els.settingsOverlay.hidden) {
-    closeSettings();
+  if (event.key === "Escape") {
+    if (!els.playerOverlay.hidden) closePlayer();
+    else if (!els.settingsOverlay.hidden) closeSettings();
   }
 });
+
 els.videoPlayer.addEventListener("error", () => {
   if (!state.activeVideo || state.activeVideo.playback !== "native" || state.triedFallback) {
     return;
