@@ -1,0 +1,12 @@
+services:
+  media-player:
+    build: .
+    ports:
+      - "8080:8080"
+    environment:
+      MEDIA_DIR: /media
+      DATA_DIR: /data
+    volumes:
+      - ./media:/media:ro
+      - ./data:/data
+    restart: unless-stopped

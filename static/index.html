@@ -1,0 +1,141 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Local Media Player</title>
+    <link rel="stylesheet" href="/static/styles.css">
+  </head>
+  <body>
+    <header class="topbar">
+      <div>
+        <h1>Media Player</h1>
+        <p id="libraryMeta">Scanning local library...</p>
+      </div>
+      <div class="topbar-actions">
+        <button id="settingsButton" class="secondary-button" type="button">Settings</button>
+        <button id="scanButton" class="primary-button" type="button">Rescan</button>
+      </div>
+    </header>
+
+    <main class="layout">
+      <section class="player-panel" aria-label="Video player">
+        <video id="videoPlayer" controls playsinline preload="metadata"></video>
+        <div class="now-playing">
+          <div>
+            <h2 id="nowTitle">Nothing playing</h2>
+            <p id="nowMeta">The player is ready.</p>
+          </div>
+          <div id="nowRating" class="rating-control" aria-label="Rating"></div>
+        </div>
+      </section>
+
+      <aside class="controls" aria-label="Library controls">
+        <label>
+          Search
+          <input id="searchInput" type="search" placeholder="Title or format">
+        </label>
+
+        <div class="control-row">
+          <label>
+            Format
+            <select id="formatFilter">
+              <option value="all">All</option>
+            </select>
+          </label>
+          <label>
+            Rating
+            <select id="ratingFilter">
+              <option value="0">Any</option>
+              <option value="1">1+ stars</option>
+              <option value="2">2+ stars</option>
+              <option value="3">3+ stars</option>
+              <option value="4">4+ stars</option>
+              <option value="5">5 stars</option>
+            </select>
+          </label>
+        </div>
+
+        <div class="control-row">
+          <label>
+            Sort
+            <select id="sortSelect">
+              <option value="title">Title</option>
+              <option value="rating">Rating</option>
+              <option value="mtime">Recently modified</option>
+              <option value="duration">Duration</option>
+              <option value="size">Size</option>
+            </select>
+          </label>
+          <label>
+            Order
+            <select id="orderSelect">
+              <option value="asc">Ascending</option>
+              <option value="desc">Descending</option>
+            </select>
+          </label>
+        </div>
+
+        <label class="checkbox-label">
+          <input id="favoriteFilter" type="checkbox">
+          Favorites only
+        </label>
+      </aside>
+
+      <section class="library" aria-label="Movie library">
+        <div id="emptyState" class="empty-state" hidden>
+          <h2>No movies found</h2>
+          <p>The library is empty.</p>
+        </div>
+        <div id="videoGrid" class="video-grid"></div>
+      </section>
+    </main>
+
+    <template id="videoCardTemplate">
+      <article class="video-card">
+        <button class="thumb-button" type="button">
+          <div class="thumbnail-wrap">
+            <img class="thumbnail" alt="">
+            <div class="thumbnail-fallback">No thumbnail</div>
+            <span class="duration"></span>
+          </div>
+          <span class="play-badge">Play</span>
+        </button>
+        <div class="card-body">
+          <div class="title-line">
+            <h3></h3>
+            <button class="favorite-button" type="button" aria-label="Toggle favorite">♡</button>
+          </div>
+          <p class="metadata"></p>
+          <div class="rating-control card-rating" aria-label="Set rating"></div>
+        </div>
+      </article>
+    </template>
+
+    <div id="settingsOverlay" class="modal-overlay" hidden>
+      <section class="settings-dialog" role="dialog" aria-modal="true" aria-labelledby="settingsTitle">
+        <div class="dialog-header">
+          <div>
+            <h2 id="settingsTitle">Settings</h2>
+            <p id="settingsStatus">Library source</p>
+          </div>
+          <button id="closeSettingsButton" class="icon-button" type="button" aria-label="Close settings">X</button>
+        </div>
+
+        <form id="settingsForm" class="settings-form">
+          <label>
+            SMB / mounted library location
+            <input id="libraryLocationInput" type="text" placeholder="smb://server/share/movies">
+          </label>
+          <div class="settings-actions">
+            <button id="saveSettingsButton" class="primary-button" type="submit">Save</button>
+            <button id="scanFromSettingsButton" class="secondary-button" type="button">Save and Rescan</button>
+          </div>
+          <p id="settingsMessage" class="settings-message" role="status"></p>
+        </form>
+      </section>
+    </div>
+
+    <script src="/static/app.js" defer></script>
+  </body>
+</html>
